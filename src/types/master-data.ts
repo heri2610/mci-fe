@@ -21,6 +21,43 @@ export interface Employee {
   areas: Area[];
 }
 
+export interface DeviceArea {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface Device {
+  id: number;
+  deviceName: string | null;
+  deviceSn: string;
+  deviceIp: string | null;
+  isRegistered: boolean;
+  isAttendance: boolean;
+  heartbeat: number;
+  lastHeartbeat: string | null;
+  timezone: string;
+  firmwareVersion: string | null;
+  totalEnrolledUser: number;
+  totalEnrolledFingerprint: number;
+  totalAttendanceRecord: number;
+  totalEnrolledFace: number;
+  area: DeviceArea | null;
+}
+
+export type DeviceCommandStatus = "UNEXECUTED" | "EXECUTING" | "DONE" | "FAILED";
+
+export interface DeviceCommand {
+  id: number;
+  deviceId: number;
+  deviceSn: string;
+  cmd: string;
+  status: DeviceCommandStatus;
+  reply: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Pagination {
   page: number;
   limit?: number;

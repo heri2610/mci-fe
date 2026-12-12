@@ -20,6 +20,7 @@ const allNavigation = [
   { href: "/users", label: "Users", superadmin: true },
   { href: "/departments", label: "Departments", superadmin: true },
   { href: "/employees", label: "Employees", superadmin: false },
+  { href: "/devices", label: "Devices", superadmin: false },
 ];
 
 export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
@@ -51,7 +52,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               return <Link key={item.href} href={item.href} className={`block rounded-xl px-4 py-3 font-semibold transition ${active ? "bg-white/10 text-cyan-200" : "text-slate-300 hover:bg-white/5 hover:text-white"}`}>{item.label}</Link>;
             })}
           </nav>
-          <div className="mt-auto rounded-2xl border border-white/10 bg-white/5 p-4 text-xs text-slate-300"><p className="mb-2 font-semibold text-white">Master data phase</p><p>Device communication and attendance remain out of scope.</p></div>
+          <div className="mt-auto rounded-2xl border border-white/10 bg-white/5 p-4 text-xs text-slate-300"><p className="mb-2 font-semibold text-white">Device workspace</p><p>Semua interaksi langsung device tersedia dari detail Devices.</p></div>
         </aside>
 
         <section className="min-w-0 flex-1">
