@@ -6,6 +6,26 @@ export function PageHeader({ eyebrow, title, description, action }: { eyebrow: s
   return <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-600">{eyebrow}</p><h2 className="mt-2 text-3xl font-bold tracking-tight text-[#102b46]">{title}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{description}</p></div>{action}</div>;
 }
 
+export function FilterDisclosure({ children, activeCount = 0, label = "Filter & pencarian" }: { children: ReactNode; activeCount?: number; label?: string }) {
+  return (
+    <details className="group mb-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 marker:hidden [&::-webkit-details-marker]:hidden">
+        <span>
+          <span className="block text-sm font-bold text-[#102b46]">{label}</span>
+          <span className="mt-1 block text-xs text-slate-500">Buka untuk mengatur pencarian dan filter.</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-3">
+          {activeCount > 0 && <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-bold text-cyan-700">{activeCount} aktif</span>}
+          <svg className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </summary>
+      <div className="border-t border-slate-100 p-5">{children}</div>
+    </details>
+  );
+}
+
 export function PrimaryButton({ children, type = "button", onClick, disabled = false }: { children: ReactNode; type?: "button" | "submit"; onClick?: () => void; disabled?: boolean }) {
   return <button type={type} onClick={onClick} disabled={disabled} className="rounded-xl bg-[#102b46] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#183d60] disabled:cursor-not-allowed disabled:opacity-50">{children}</button>;
 }

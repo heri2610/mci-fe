@@ -58,6 +58,111 @@ export interface DeviceCommand {
   updatedAt: string;
 }
 
+export interface LookupOption {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface DeviceLog {
+  id: number;
+  deviceId: number;
+  deviceSn: string;
+  content: string;
+  timestamp: string;
+  returnValue: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DeviceAttendanceLog {
+  id: number;
+  pin: string;
+  attTime: string;
+  attStatus: number;
+  verify: number;
+  workCode: string | null;
+  maskFlag: number;
+  temperature: number | null;
+  device: {
+    id: number;
+    deviceSn: string;
+    deviceName: string | null;
+    area: DeviceArea | null;
+  } | null;
+  employee: {
+    id: number;
+    employeeId: string;
+    name: string | null;
+    nik: string | null;
+  } | null;
+}
+
+export type SunfishAttendanceStatus = "UNSENT" | "PENDING" | "PROCESSING" | "SENDED" | "FAILED" | "ALL";
+export type SunfishQueueStatus = "PENDING" | "PROCESSING" | "SENDED";
+
+export interface SunfishAttempt {
+  id: number;
+  attemptNo: number;
+  isSuccess: boolean;
+  transactionId: string | null;
+  sunfishId: string | null;
+  parentStatus: string | null;
+  parentResult: string | null;
+  detailStatus: string | null;
+  message: string | null;
+  detail: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface SunfishAttendance {
+  id: number;
+  pin: string;
+  attTime: string;
+  attStatus: number;
+  verify: number;
+  workCode: string | null;
+  device: {
+    id: number;
+    deviceSn: string;
+    deviceName: string | null;
+    area: DeviceArea | null;
+  } | null;
+  employee: {
+    id: number;
+    employeeId: string;
+    nik: string | null;
+    name: string | null;
+    department?: { id: number; code: string; name: string } | null;
+  } | null;
+  sunfish: {
+    queueStatus: SunfishQueueStatus | "UNSENT";
+    lastStatusSunfish: string | null;
+    lastAttempt: SunfishAttempt | null;
+    lastStatusSuccessSunfish: SunfishAttempt | null;
+  };
+}
+
+export interface SunfishQueueItem {
+  id: number;
+  attendanceId: number;
+  status: SunfishQueueStatus;
+  attempts: number;
+  availableAt: string;
+  lastAttemptAt: string | null;
+  lastSunfishAttempt: SunfishAttempt | null;
+  attendance: {
+    id: number;
+    pin: string;
+    attTime: string;
+    attStatus: number;
+    verify: number;
+    workCode: string | null;
+    device: { id: number; deviceSn: string; deviceName: string | null } | null;
+    employee: { id: number; employeeId: string; nik: string | null; name: string | null } | null;
+  } | null;
+}
+
 export interface Pagination {
   page: number;
   limit?: number;

@@ -14,14 +14,19 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ZK Attendance | Access Control",
-  description: "Role-based access control for the ZK Attendance system",
+  title: "Luma | Human Capital Platform",
+  description: "Luma — People, made simpler. Human Capital Platform by MTI.",
+  icons: {
+    icon: "/luma_icon.png",
+    shortcut: "/luma_icon.png",
+    apple: "/luma_icon.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="id"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
