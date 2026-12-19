@@ -5,7 +5,7 @@ import { apiRequest, ApiError } from "@/lib/api";
 import { Area, ListResponse } from "@/types/master-data";
 import { useAuth } from "@/components/auth-provider";
 import { AppShell } from "@/components/app-shell";
-import { ErrorNotice, Field, FilterDisclosure, Input, Modal, Pagination, PrimaryButton, SecondaryButton, SuccessNotice, TableState } from "@/components/management-ui";
+import { ErrorNotice, Field, FilterActions, FilterDisclosure, FilterField, Input, Modal, Pagination, PrimaryButton, SecondaryButton, SuccessNotice, TableState } from "@/components/management-ui";
 
 interface AreaForm { code: string; name: string; description: string }
 
@@ -16,7 +16,10 @@ export default function AreasPage() {
   const [items, setItems] = useState<Area[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
-  const [search, setSearch] = useState("");
+  const [codeFilter, setCodeFilter] = useState("");
+  const [nameFilter, setNameFilter] = useState("");
+  const [appliedCodeFilter, setAppliedCodeFilter] = useState("");
+  const [appliedNameFilter, setAppliedNameFilter] = useState("");
   const [form, setForm] = useState<AreaForm>(emptyForm);
   const [editing, setEditing] = useState<Area | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -28,13 +31,13 @@ export default function AreasPage() {
   const load = useCallback(async () => {
     try {
       setLoading(true); setError("");
-      const query = new URLSearchParams({ page: String(page), limit: "10", ...(search ? { search } : {}) });
+      const query = new URLSearchParams({ page: String(page), limit: "10", ...(appliedCodeFilter ? { code: appliedCodeFilter } : {}), ...(appliedNameFilter ? { name: appliedNameFilter } : {}) });
       const response = await apiRequest<ListResponse<Area>>(`/areas?${query}`);
       setItems(response.data.items); setTotalPages(response.data.pagination.totalPages);
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError.message : "Gagal memuat area");
     } finally { setLoading(false); }
-  }, [page, search]);
+  }, [page, appliedCodeFilter, appliedNameFilter]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -61,40 +64,18 @@ export default function AreasPage() {
   return (
     <AppShell>
       <div className="space-y-7">
-        <section className="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#102b46] via-[#153c5c] to-[#17606b] px-6 py-8 text-white shadow-[0_24px_70px_-35px_rgba(16,43,70,0.65)] sm:px-9 sm:py-10">
-          <div className="absolute -right-16 -top-32 -z-10 h-80 w-80 rounded-full bg-cyan-300/20 blur-3xl" />
-          <div className="absolute -bottom-36 right-1/4 -z-10 h-64 w-64 rounded-full bg-teal-300/15 blur-3xl" />
-          <div className="flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-2xl">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-teal-100">
-                <span className="h-2 w-2 rounded-full bg-teal-300 shadow-[0_0_12px_rgba(94,234,212,0.8)]" />
-                MASTER DATA
-              </div>
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Area kerja</h2>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-200 sm:text-base">
-                {canManage ? "Kelola area kerja dan pastikan cakupan akses user serta employee tetap tertata." : "Daftar area yang ditugaskan kepada Anda. Data ini tersedia dalam mode hanya-baca."}
-              </p>
-            </div>
-            {canManage && (
-              <button type="button" onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-[#123b55] shadow-lg shadow-slate-950/10 transition hover:-translate-y-0.5 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30">
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 5v14m-7-7h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-                Tambah area
-              </button>
-            )}
-          </div>
-        </section>
+
 
         {error && <ErrorNotice message={error} />}
         {notice && <SuccessNotice message={notice} />}
 
-        <FilterDisclosure activeCount={search ? 1 : 0} label="Filter area">
-          <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Cari berdasarkan kode atau nama area…" />
+        <FilterDisclosure activeCount={[appliedCodeFilter, appliedNameFilter].filter(Boolean).length} label="Filter area">
+          <div className="grid grid-cols-12 items-end gap-x-4 gap-y-5"><div className="col-span-12 sm:col-span-4"><FilterField label="Area Code"><Input value={codeFilter} onChange={(event) => setCodeFilter(event.target.value)} /></FilterField></div><div className="col-span-12 sm:col-span-4"><FilterField label="Area Name"><Input value={nameFilter} onChange={(event) => setNameFilter(event.target.value)} /></FilterField></div><FilterActions onApply={() => { setAppliedCodeFilter(codeFilter); setAppliedNameFilter(nameFilter); setPage(1); }} onReset={() => { setCodeFilter(""); setNameFilter(""); setAppliedCodeFilter(""); setAppliedNameFilter(""); setPage(1); }} /></div>
         </FilterDisclosure>
         <section className="overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
-          <div className="border-b border-slate-100 px-5 py-5 sm:px-7">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
             <h3 className="text-base font-bold text-[#102b46] sm:text-lg">Daftar area</h3>
+            {canManage && <PrimaryButton onClick={openCreate}>Tambah area</PrimaryButton>}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-left text-sm">

@@ -129,7 +129,6 @@ export function DeviceAttendancePanel({ deviceId, deviceName }: { deviceId: numb
   }
 
   return <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-    <div className="border-b border-slate-100 p-6"><div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-wide text-cyan-600">Device attendance</p><h3 className="mt-1 text-xl font-bold text-[#102b46]">Attendance dari {deviceName}</h3><p className="mt-1 text-sm text-slate-500">Filter dapat dikombinasikan, lalu attendance terpilih atau seluruh hasil filter bisa dimasukkan ke antrean Sunfish.</p></div><span className="text-sm text-slate-500">{selectedIds.size} dipilih</span></div></div>
     {error && <div className="p-5 pb-0"><ErrorNotice message={error} /></div>}{notice && <div className="p-5 pb-0"><SuccessNotice message={notice} /></div>}
     <FilterDisclosure activeCount={[areaId, employeeId, departmentId, from, to].filter(Boolean).length + (status !== "ALL" ? 1 : 0)} label="Filter attendance device">
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-6">

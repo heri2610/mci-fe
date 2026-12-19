@@ -5,7 +5,7 @@ import { apiRequest, ApiError } from "@/lib/api";
 import { Area, ListResponse, User } from "@/types/master-data";
 import { useAuth } from "@/components/auth-provider";
 import { AppShell } from "@/components/app-shell";
-import { AccessDenied, ErrorNotice, Field, FilterDisclosure, Input, Modal, PageHeader, Pagination, PrimaryButton, SecondaryButton, Select, SuccessNotice, TableState } from "@/components/management-ui";
+import { AccessDenied, ErrorNotice, Field, FilterActions, FilterDisclosure, FilterField, Input, Modal, Pagination, PrimaryButton, SecondaryButton, Select, SuccessNotice, TableState } from "@/components/management-ui";
 
 interface UserForm { name: string; username: string; password: string; role: "superadmin" | "admin_area"; isActive: boolean; areaIds: number[] }
 const emptyForm: UserForm = { name: "", username: "", password: "", role: "admin_area", isActive: true, areaIds: [] };
@@ -16,7 +16,10 @@ export default function UsersPage() {
   const [areas, setAreas] = useState<Area[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
-  const [search, setSearch] = useState("");
+  const [usernameFilter, setUsernameFilter] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [appliedUsernameFilter, setAppliedUsernameFilter] = useState("");
+  const [appliedRoleFilter, setAppliedRoleFilter] = useState("");
   const [form, setForm] = useState<UserForm>(emptyForm);
   const [editing, setEditing] = useState<User | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -26,10 +29,10 @@ export default function UsersPage() {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    try { setLoading(true); setError(""); const query = new URLSearchParams({ page: String(page), pageSize: "10", ...(search ? { search } : {}) }); const [usersResponse, areasResponse] = await Promise.all([apiRequest<ListResponse<User>>(`/users?${query}`), apiRequest<ListResponse<Area>>("/areas?limit=100")]); setItems(usersResponse.data.items); setTotalPages(usersResponse.data.pagination.totalPages); setAreas(areasResponse.data.items); }
+    try { setLoading(true); setError(""); const query = new URLSearchParams({ page: String(page), pageSize: "10", ...(appliedUsernameFilter ? { username: appliedUsernameFilter } : {}), ...(appliedRoleFilter ? { role: appliedRoleFilter } : {}) }); const [usersResponse, areasResponse] = await Promise.all([apiRequest<ListResponse<User>>(`/users?${query}`), apiRequest<ListResponse<Area>>("/areas?limit=100")]); setItems(usersResponse.data.items); setTotalPages(usersResponse.data.pagination.totalPages); setAreas(areasResponse.data.items); }
     catch (requestError) { setError(requestError instanceof ApiError ? requestError.message : "Gagal memuat users"); }
     finally { setLoading(false); }
-  }, [page, search]);
+  }, [page, appliedUsernameFilter, appliedRoleFilter]);
   useEffect(() => { void load(); }, [load]);
 
   if (user?.role !== "superadmin") return <AppShell><AccessDenied /></AppShell>;
@@ -48,13 +51,13 @@ export default function UsersPage() {
   }
   async function deactivate(item: User) { if (!window.confirm(`Nonaktifkan user ${item.username}?`)) return; try { setError(""); await apiRequest(`/users/${item.id}`, { method: "DELETE" }); setNotice("User berhasil dinonaktifkan."); await load(); } catch (requestError) { setError(requestError instanceof ApiError ? requestError.message : "Gagal menonaktifkan user"); } }
 
-  return <AppShell><PageHeader eyebrow="Access control" title="Users" description="Kelola user, role, status aktif, dan assignment area. Hanya superadmin yang memiliki akses." action={<PrimaryButton onClick={openCreate}>Tambah user</PrimaryButton>} />
+  return <AppShell>
     {error && <ErrorNotice message={error} />}{notice && <SuccessNotice message={notice} />}
-    <FilterDisclosure activeCount={search ? 1 : 0} label="Filter user">
-      <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Cari nama atau username…" />
+    <FilterDisclosure activeCount={[appliedUsernameFilter, appliedRoleFilter].filter(Boolean).length} label="Filter user">
+      <div className="grid grid-cols-12 items-end gap-x-4 gap-y-5"><div className="col-span-12 sm:col-span-4"><FilterField label="Username"><Input value={usernameFilter} onChange={(event) => setUsernameFilter(event.target.value)} /></FilterField></div><div className="col-span-12 sm:col-span-4"><FilterField label="Role"><Select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}><option value="">Semua role</option><option value="superadmin">superadmin</option><option value="admin_area">admin_area</option></Select></FilterField></div><FilterActions onApply={() => { setAppliedUsernameFilter(usernameFilter); setAppliedRoleFilter(roleFilter); setPage(1); }} onReset={() => { setUsernameFilter(""); setRoleFilter(""); setAppliedUsernameFilter(""); setAppliedRoleFilter(""); setPage(1); }} /></div>
     </FilterDisclosure>
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <div className="border-b border-slate-100 px-5 py-4"><h3 className="font-bold text-[#102b46]">Daftar user</h3></div>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><h3 className="font-bold text-[#102b46]">Daftar user</h3><PrimaryButton onClick={openCreate}>Tambah user</PrimaryButton></div>
       <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">User</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Areas</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-slate-100"><TableState loading={loading} empty={!items.length} colSpan={5} />{!loading && items.map((item) => <tr key={item.id} className="hover:bg-slate-50"><td className="px-4 py-4"><p className="font-semibold text-[#102b46]">{item.name}</p><p className="text-xs text-slate-500">{item.username}</p></td><td className="px-4 py-4"><span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-bold text-cyan-700">{item.role}</span></td><td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-bold ${item.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{item.isActive ? "Active" : "Inactive"}</span></td><td className="max-w-xs px-4 py-4 text-xs text-slate-500">{item.hasGlobalAccess ? "All areas" : item.areas.map((area) => `${area.code} · ${area.name}`).join(", ") || "—"}</td><td className="px-4 py-4 text-right"><div className="flex justify-end gap-2"><SecondaryButton onClick={() => openEdit(item)}>Edit</SecondaryButton>{item.id !== user.id && item.isActive && <button type="button" onClick={() => void deactivate(item)} className="rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Nonaktifkan</button>}</div></td></tr>)}</tbody></table></div>
       <Pagination page={page} totalPages={totalPages} onChange={setPage} />
     </div>

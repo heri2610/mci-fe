@@ -5,7 +5,7 @@ import { apiRequest, ApiError } from "@/lib/api";
 import { Department, ListResponse } from "@/types/master-data";
 import { useAuth } from "@/components/auth-provider";
 import { AppShell } from "@/components/app-shell";
-import { ErrorNotice, Field, FilterDisclosure, Input, Modal, PageHeader, Pagination, PrimaryButton, SecondaryButton, SuccessNotice, TableState } from "@/components/management-ui";
+import { ErrorNotice, Field, FilterActions, FilterDisclosure, FilterField, Input, Modal, Pagination, PrimaryButton, SecondaryButton, SuccessNotice, TableState } from "@/components/management-ui";
 
 const emptyForm = { code: "", name: "" };
 
@@ -14,7 +14,10 @@ export default function DepartmentsPage() {
   const [items, setItems] = useState<Department[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
-  const [search, setSearch] = useState("");
+  const [codeFilter, setCodeFilter] = useState("");
+  const [nameFilter, setNameFilter] = useState("");
+  const [appliedCodeFilter, setAppliedCodeFilter] = useState("");
+  const [appliedNameFilter, setAppliedNameFilter] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState<Department | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -24,10 +27,10 @@ export default function DepartmentsPage() {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    try { setLoading(true); setError(""); const query = new URLSearchParams({ page: String(page), limit: "10", ...(search ? { search } : {}) }); const response = await apiRequest<ListResponse<Department>>(`/departments?${query}`); setItems(response.data.items); setTotalPages(response.data.pagination.totalPages); }
+    try { setLoading(true); setError(""); const query = new URLSearchParams({ page: String(page), limit: "10", ...(appliedCodeFilter ? { code: appliedCodeFilter } : {}), ...(appliedNameFilter ? { name: appliedNameFilter } : {}) }); const response = await apiRequest<ListResponse<Department>>(`/departments?${query}`); setItems(response.data.items); setTotalPages(response.data.pagination.totalPages); }
     catch (requestError) { setError(requestError instanceof ApiError ? requestError.message : "Gagal memuat department"); }
     finally { setLoading(false); }
-  }, [page, search]);
+  }, [page, appliedCodeFilter, appliedNameFilter]);
   useEffect(() => { void load(); }, [load]);
 
   function openCreate() { setEditing(null); setForm(emptyForm); setModalOpen(true); }
@@ -36,13 +39,13 @@ export default function DepartmentsPage() {
   async function remove(item: Department) { if (!window.confirm(`Hapus department ${item.name}?`)) return; try { setError(""); await apiRequest(`/departments/${item.id}`, { method: "DELETE" }); setNotice("Department berhasil dihapus."); await load(); } catch (requestError) { setError(requestError instanceof ApiError ? requestError.message : "Gagal menghapus department"); } }
 
   const canManage = user?.role === "superadmin";
-  return <AppShell><PageHeader eyebrow="Master data" title="Departments" description="Department menjadi master pendukung untuk employee." action={canManage ? <PrimaryButton onClick={openCreate}>Tambah department</PrimaryButton> : undefined} />
+  return <AppShell>
     {error && <ErrorNotice message={error} />}{notice && <SuccessNotice message={notice} />}
-    <FilterDisclosure activeCount={search ? 1 : 0} label="Filter department">
-      <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Cari berdasarkan kode atau nama department…" />
+    <FilterDisclosure activeCount={[appliedCodeFilter, appliedNameFilter].filter(Boolean).length} label="Filter department">
+      <div className="grid grid-cols-12 items-end gap-x-4 gap-y-5"><div className="col-span-12 sm:col-span-4"><FilterField label="Department Code"><Input value={codeFilter} onChange={(event) => setCodeFilter(event.target.value)} /></FilterField></div><div className="col-span-12 sm:col-span-4"><FilterField label="Department Name"><Input value={nameFilter} onChange={(event) => setNameFilter(event.target.value)} /></FilterField></div><FilterActions onApply={() => { setAppliedCodeFilter(codeFilter); setAppliedNameFilter(nameFilter); setPage(1); }} onReset={() => { setCodeFilter(""); setNameFilter(""); setAppliedCodeFilter(""); setAppliedNameFilter(""); setPage(1); }} /></div>
     </FilterDisclosure>
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <div className="border-b border-slate-100 px-5 py-4"><h3 className="font-bold text-[#102b46]">Daftar department</h3></div>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><h3 className="font-bold text-[#102b46]">Daftar department</h3>{canManage && <PrimaryButton onClick={openCreate}>Tambah department</PrimaryButton>}</div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Code</th><th className="px-4 py-3">Name</th>{canManage && <th className="px-4 py-3 text-right">Action</th>}</tr></thead>

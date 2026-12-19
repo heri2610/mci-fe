@@ -6,7 +6,7 @@ import { apiRequest, ApiError } from "@/lib/api";
 import { Area, Device, ListResponse } from "@/types/master-data";
 import { useAuth } from "@/components/auth-provider";
 import { AppShell } from "@/components/app-shell";
-import { ErrorNotice, Field, FilterDisclosure, Input, Modal, PageHeader, Pagination, PrimaryButton, SecondaryButton, Select, SuccessNotice, TableState } from "@/components/management-ui";
+import { ErrorNotice, Field, FilterActions, FilterDisclosure, FilterField, Input, Modal, Pagination, PrimaryButton, SecondaryButton, SearchSelect, Select, SuccessNotice, TableState } from "@/components/management-ui";
 
 interface DeviceForm { deviceName: string; areaId: string; timezone: string; isAttendance: boolean; isRegistered: boolean }
 const emptyForm: DeviceForm = { deviceName: "", areaId: "", timezone: "7", isAttendance: true, isRegistered: false };
@@ -27,8 +27,14 @@ export default function DevicesPage() {
   const [areas, setAreas] = useState<Area[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
-  const [search, setSearch] = useState("");
+  const [nameFilter, setNameFilter] = useState("");
+  const [snFilter, setSnFilter] = useState("");
+  const [activeFilter, setActiveFilter] = useState("");
   const [areaFilter, setAreaFilter] = useState("");
+  const [appliedNameFilter, setAppliedNameFilter] = useState("");
+  const [appliedSnFilter, setAppliedSnFilter] = useState("");
+  const [appliedActiveFilter, setAppliedActiveFilter] = useState("");
+  const [appliedAreaFilter, setAppliedAreaFilter] = useState("");
   const [form, setForm] = useState<DeviceForm>(emptyForm);
   const [editing, setEditing] = useState<Device | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -48,13 +54,13 @@ export default function DevicesPage() {
   const load = useCallback(async () => {
     try {
       setLoading(true); setError("");
-      const query = new URLSearchParams({ page: String(page), limit: "10", ...(search ? { search } : {}), ...(areaFilter ? { areaId: areaFilter } : {}) });
-      const [devicesResponse, areasResponse] = await Promise.all([apiRequest<ListResponse<Device>>(`/devices?${query}`), apiRequest<ListResponse<Area>>("/areas?limit=100")]);
+      const query = new URLSearchParams({ page: String(page), limit: "10", ...(appliedNameFilter ? { deviceName: appliedNameFilter } : {}), ...(appliedSnFilter ? { deviceSn: appliedSnFilter } : {}), ...(appliedAreaFilter ? { areaId: appliedAreaFilter } : {}), ...(appliedActiveFilter ? { isRegistered: appliedActiveFilter } : {}) });
+      const [devicesResponse, areasResponse] = await Promise.all([apiRequest<ListResponse<Device>>(`/devices?${query}`), apiRequest<{ success: true; data: { items: Area[] } }>("/areas/lookup?limit=500")]);
       setItems(devicesResponse.data.items); setTotalPages(devicesResponse.data.pagination.totalPages); setAreas(areasResponse.data.items);
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError.message : "Gagal memuat device");
     } finally { setLoading(false); }
-  }, [areaFilter, page, search]);
+  }, [appliedAreaFilter, appliedActiveFilter, appliedNameFilter, page, appliedSnFilter]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -76,15 +82,9 @@ export default function DevicesPage() {
   }
 
   return <AppShell>
-    <PageHeader eyebrow="Device management" title="Devices" description="Satu pintu untuk melihat status device, mengubah konfigurasi yang diizinkan, menghapus device, dan membuka seluruh aksi langsung dari halaman detail." />
     {error && <ErrorNotice message={error} />}{notice && <SuccessNotice message={notice} />}
-    <FilterDisclosure activeCount={[search, areaFilter].filter(Boolean).length} label="Filter device">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Cari nama, serial number, atau IP…" />
-        <Select value={areaFilter} onChange={(event) => { setAreaFilter(event.target.value); setPage(1); }} aria-label="Filter area">
-          <option value="">Semua area</option>{areas.map((area) => <option key={area.id} value={area.id}>{area.code} · {area.name}</option>)}
-        </Select>
-      </div>
+    <FilterDisclosure activeCount={[appliedNameFilter, appliedSnFilter, appliedAreaFilter, appliedActiveFilter].filter(Boolean).length} label="Filter device">
+      <div className="grid grid-cols-12 items-end gap-x-4 gap-y-5"><div className="col-span-12 sm:col-span-4"><FilterField label="Device Name"><Input value={nameFilter} onChange={(event) => setNameFilter(event.target.value)} /></FilterField></div><div className="col-span-12 sm:col-span-4"><FilterField label="Device SN"><Input value={snFilter} onChange={(event) => setSnFilter(event.target.value)} /></FilterField></div><div className="col-span-12 sm:col-span-4"><SearchSelect label="Area" value={areaFilter} options={areas} placeholder="Cari area…" onChange={setAreaFilter} /></div><div className="col-span-12 sm:col-span-4"><FilterField label="Aktif"><Select value={activeFilter} onChange={(event) => setActiveFilter(event.target.value)}><option value="">Semua status</option><option value="true">Aktif</option><option value="false">Tidak aktif</option></Select></FilterField></div><FilterActions onApply={() => { setAppliedNameFilter(nameFilter); setAppliedSnFilter(snFilter); setAppliedAreaFilter(areaFilter); setAppliedActiveFilter(activeFilter); setPage(1); }} onReset={() => { setNameFilter(""); setSnFilter(""); setAreaFilter(""); setActiveFilter(""); setAppliedNameFilter(""); setAppliedSnFilter(""); setAppliedAreaFilter(""); setAppliedActiveFilter(""); setPage(1); }} /></div>
     </FilterDisclosure>
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       <div className="border-b border-slate-100 px-5 py-4"><h3 className="font-bold text-[#102b46]">Daftar device</h3></div>

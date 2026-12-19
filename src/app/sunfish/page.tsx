@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
-import { ErrorNotice, FilterDisclosure, Input, Pagination, PrimaryButton, SecondaryButton, Select, SuccessNotice, TableState } from "@/components/management-ui";
+import { ErrorNotice, FilterActions, FilterDisclosure, FilterField, Input, Pagination, PrimaryButton, SearchSelect, SecondaryButton, Select, SuccessNotice, TableState } from "@/components/management-ui";
 import { apiRequest, ApiError } from "@/lib/api";
 import { LookupOption, ListResponse, SunfishAttendance, SunfishAttendanceStatus, SunfishQueueItem, SunfishQueueStatus } from "@/types/master-data";
 
@@ -58,6 +58,12 @@ export default function SunfishPage() {
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [appliedStatus, setAppliedStatus] = useState<SunfishAttendanceStatus>("UNSENT");
+  const [appliedAreaFilter, setAppliedAreaFilter] = useState("");
+  const [appliedEmployeeFilter, setAppliedEmployeeFilter] = useState("");
+  const [appliedDepartmentFilter, setAppliedDepartmentFilter] = useState("");
+  const [appliedFrom, setAppliedFrom] = useState("");
+  const [appliedTo, setAppliedTo] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -67,19 +73,19 @@ export default function SunfishPage() {
     try {
       setLoading(true);
       setError("");
-      const query = new URLSearchParams({ page: String(page), limit: "20", status });
-      if (areaFilter) query.set("areaId", areaFilter);
-      if (employeeFilter) query.set("employeeId", employeeFilter);
-      if (departmentFilter) query.set("departmentId", departmentFilter);
-      if (from) query.set("from", from);
-      if (to) query.set("to", to);
+      const query = new URLSearchParams({ page: String(page), limit: "20", status: appliedStatus });
+      if (appliedAreaFilter) query.set("areaId", appliedAreaFilter);
+      if (appliedEmployeeFilter) query.set("employeeId", appliedEmployeeFilter);
+      if (appliedDepartmentFilter) query.set("departmentId", appliedDepartmentFilter);
+      if (appliedFrom) query.set("from", appliedFrom);
+      if (appliedTo) query.set("to", appliedTo);
       const queueQuery = new URLSearchParams({ page: String(queuePage), limit: "10" });
       if (queueStatus) queueQuery.set("status", queueStatus);
       const [attendanceResponse, queueResponse, areasResponse, employeesResponse, departmentsResponse] = await Promise.all([
         apiRequest<AttendanceListResponse>(`/sunfish/attendance?${query}`),
         apiRequest<QueueListResponse>(`/sunfish/attendance/queue?${queueQuery}`),
         apiRequest<LookupResponse>("/areas/lookup?limit=500"),
-        apiRequest<LookupResponse>(`/employees/lookup?limit=500${areaFilter ? `&areaId=${areaFilter}` : ""}`),
+        apiRequest<LookupResponse>(`/employees/lookup?limit=500${appliedAreaFilter ? `&areaId=${appliedAreaFilter}` : ""}`),
         apiRequest<LookupResponse>("/departments/lookup?limit=500"),
       ]);
       setItems(attendanceResponse.data.items);
@@ -95,7 +101,7 @@ export default function SunfishPage() {
     } finally {
       setLoading(false);
     }
-  }, [areaFilter, departmentFilter, employeeFilter, from, page, queuePage, queueStatus, status, to]);
+  }, [appliedAreaFilter, appliedDepartmentFilter, appliedEmployeeFilter, appliedFrom, appliedStatus, appliedTo, page, queuePage, queueStatus]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -132,11 +138,11 @@ export default function SunfishPage() {
       setNotice("");
       const payload: Record<string, unknown> = { mode: enqueueMode };
       if (attendanceIds?.length) payload.attendanceIds = attendanceIds;
-      if (areaFilter) payload.areaId = Number(areaFilter);
-      if (employeeFilter) payload.employeeId = Number(employeeFilter);
-      if (departmentFilter) payload.departmentId = Number(departmentFilter);
-      if (from) payload.from = from;
-      if (to) payload.to = to;
+      if (appliedAreaFilter) payload.areaId = Number(appliedAreaFilter);
+      if (appliedEmployeeFilter) payload.employeeId = Number(appliedEmployeeFilter);
+      if (appliedDepartmentFilter) payload.departmentId = Number(appliedDepartmentFilter);
+      if (appliedFrom) payload.from = appliedFrom;
+      if (appliedTo) payload.to = appliedTo;
       const response = await apiRequest<QueueResult>("/sunfish/attendance/queue", { method: "POST", body: JSON.stringify(payload) });
       setNotice(`${response.data.queued} attendance masuk antrean (${response.data.created} baru, ${response.data.requeued} diulang).`);
       setSelectedIds(new Set());
@@ -151,88 +157,26 @@ export default function SunfishPage() {
   return (
     <AppShell>
       <div className="space-y-7">
-        <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#102b46] px-6 py-8 text-white shadow-[0_24px_70px_-35px_rgba(16,43,70,0.65)] sm:px-9 sm:py-10">
-          <div className="absolute -right-20 -top-32 -z-10 h-80 w-80 rounded-full bg-cyan-400/20 blur-3xl" />
-          <div className="absolute -bottom-36 right-1/4 -z-10 h-64 w-64 rounded-full bg-blue-500/20 blur-3xl" />
-          <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-2xl">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-cyan-100">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.9)]" />
-                INTEGRASI SUNFISH
-              </div>
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Attendance, lebih terkendali.</h2>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
-                Pilih data kehadiran dan kelola pengirimannya ke Sunfish dalam satu tempat. Admin area hanya dapat mengakses area sesuai scope-nya.
-              </p>
-            </div>
-            <SecondaryButton onClick={() => void load()} disabled={loading}>
-              <span className="inline-flex items-center gap-2">
-                <svg className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4m-4 5a8 8 0 0 0 14.9 3M20 20v-4h-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                Refresh data
-              </span>
-            </SecondaryButton>
-          </div>
-          <div className="mt-8 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.07] px-4 py-3">
-              <p className="text-xs font-medium text-slate-300">Attendance di halaman ini</p>
-              <p className="mt-1 text-2xl font-bold">{items.length}<span className="ml-2 text-sm font-medium text-slate-400">data</span></p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.07] px-4 py-3">
-              <p className="text-xs font-medium text-slate-300">Dipilih untuk antrean</p>
-              <p className="mt-1 text-2xl font-bold">{selectedIds.size}<span className="ml-2 text-sm font-medium text-slate-400">data</span></p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.07] px-4 py-3">
-              <p className="text-xs font-medium text-slate-300">Antrean di halaman ini</p>
-              <p className="mt-1 text-2xl font-bold">{queueItems.length}<span className="ml-2 text-sm font-medium text-slate-400">item</span></p>
-            </div>
-          </div>
-        </section>
+
 
         {error && <ErrorNotice message={error} />}
         {notice && <SuccessNotice message={notice} />}
 
-        <FilterDisclosure activeCount={[areaFilter, employeeFilter, departmentFilter, from, to].filter(Boolean).length + (status !== "ALL" ? 1 : 0)} label="Filter attendance Sunfish">
-          <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="block">
-              <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Area</span>
-              <Select value={areaFilter} onChange={(event) => { setAreaFilter(event.target.value); resetPage(); }}>
-                <option value="">Semua area dalam scope</option>
-                {areas.map((area) => <option key={area.id} value={area.id}>{area.code} · {area.name}</option>)}
-              </Select>
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Employee</span>
-              <Select value={employeeFilter} onChange={(event) => { setEmployeeFilter(event.target.value); resetPage(); }}>
-                <option value="">Semua employee</option>
-                {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.code} · {employee.name}</option>)}
-              </Select>
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Department</span>
-              <Select value={departmentFilter} onChange={(event) => { setDepartmentFilter(event.target.value); resetPage(); }}>
-                <option value="">Semua department</option>
-                {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
-              </Select>
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Status data</span>
-              <Select value={status} onChange={(event) => { setStatus(event.target.value as SunfishAttendanceStatus); resetPage(); }}>
-                {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </Select>
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Dari tanggal</span>
-              <Input type="datetime-local" value={from} onChange={(event) => { setFrom(event.target.value); resetPage(); }} />
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Sampai tanggal</span>
-              <Input type="datetime-local" value={to} onChange={(event) => { setTo(event.target.value); resetPage(); }} />
-            </label>
+        <FilterDisclosure activeCount={[appliedAreaFilter, appliedEmployeeFilter, appliedDepartmentFilter, appliedFrom, appliedTo].filter(Boolean).length + (appliedStatus !== "ALL" ? 1 : 0)} label="Filter attendance Sunfish">
+          <div className="grid grid-cols-12 items-end gap-x-4 gap-y-5">
+            <div className="col-span-12 sm:col-span-4"><SearchSelect label="Area" value={areaFilter} options={areas} placeholder="Semua area dalam scope" onChange={(value) => { setAreaFilter(value); setEmployeeFilter(""); }} /></div>
+            <div className="col-span-12 sm:col-span-4"><SearchSelect label="Employee" value={employeeFilter} options={employees} placeholder="Semua employee" onChange={setEmployeeFilter} /></div>
+            <div className="col-span-12 sm:col-span-4"><SearchSelect label="Department" value={departmentFilter} options={departments} placeholder="Semua department" onChange={setDepartmentFilter} /></div>
+            <div className="col-span-12 sm:col-span-4"><FilterField label="Status data"><Select value={status} onChange={(event) => setStatus(event.target.value as SunfishAttendanceStatus)}>{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></FilterField></div>
+            <div className="col-span-12 sm:col-span-4"><FilterField label="Dari tanggal"><Input type="datetime-local" value={from} onChange={(event) => setFrom(event.target.value)} /></FilterField></div>
+            <div className="col-span-12 sm:col-span-4"><FilterField label="Sampai tanggal"><Input type="datetime-local" value={to} onChange={(event) => setTo(event.target.value)} /></FilterField></div>
+            <FilterActions onApply={() => { setAppliedAreaFilter(areaFilter); setAppliedEmployeeFilter(employeeFilter); setAppliedDepartmentFilter(departmentFilter); setAppliedFrom(from); setAppliedTo(to); setAppliedStatus(status); resetPage(); }} onReset={() => { setAreaFilter(""); setEmployeeFilter(""); setDepartmentFilter(""); setFrom(""); setTo(""); setStatus("ALL"); setAppliedAreaFilter(""); setAppliedEmployeeFilter(""); setAppliedDepartmentFilter(""); setAppliedFrom(""); setAppliedTo(""); setAppliedStatus("ALL"); resetPage(); }} />
           </div>
         </FilterDisclosure>
-        <div className="mb-5 flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-end sm:justify-between">
+
+
+        <section className="overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
+        <div className="flex flex-col gap-5 border-b border-slate-100 p-5 sm:flex-row sm:items-end sm:justify-between">
             <label className="block lg:w-72">
               <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Mode enqueue</span>
               <Select value={enqueueMode} onChange={(event) => setEnqueueMode(event.target.value as EnqueueMode)}>
@@ -250,8 +194,6 @@ export default function SunfishPage() {
               </PrimaryButton>
             </div>
           </div>
-
-        <section className="overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
           <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
             <div className="flex items-start gap-4">
               <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-indigo-50 text-indigo-600">
